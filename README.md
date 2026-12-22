@@ -19,8 +19,8 @@ Supported platforms:
 
 - macOS arm64 (`sizium-macos-arm64.zip`)
 - macOS x64 (`sizium-macos-x64.zip`)
-- Linuxbrew arm64 (`sizium-linux-arm64.zip`)
-- Linuxbrew x64 (`sizium-linux-x64.zip`)
+
+> Linuxbrew support is planned for the next release once the Linux release binaries are built with portable bytecode.
 
 ## Usage
 

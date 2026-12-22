@@ -2,6 +2,7 @@ class Sizium < Formula
   desc "Get the actual size of any local or remote package"
   homepage "https://github.com/pigeonposse/sizium"
   license "MIT"
+  depends_on :macos
 
   on_macos do
     on_arm do
@@ -15,25 +16,8 @@ class Sizium < Formula
     end
   end
 
-  on_linux do
-    on_arm do
-      url "https://github.com/pigeonposse/sizium/releases/download/2.0.6/sizium-linux-arm64.zip"
-      sha256 "9650ce8c9df9af08881644b880e2ada7ec7aef3460e4b875943639fbaa5831d4"
-    end
-
-    on_intel do
-      url "https://github.com/pigeonposse/sizium/releases/download/2.0.6/sizium-linux-x64.zip"
-      sha256 "414e0660e52c6a39d96c34bc0a2c6e7efe38487a7c6b82ebb81e139db93793e0"
-    end
-  end
-
   def install
-    binary = if OS.mac?
-      Hardware::CPU.arm? ? "sizium-macos-arm64" : "sizium-macos-x64"
-    else
-      Hardware::CPU.arm? ? "sizium-linux-arm64" : "sizium-linux-x64"
-    end
-
+    binary = Hardware::CPU.arm? ? "sizium-macos-arm64" : "sizium-macos-x64"
     bin.install binary => "sizium"
   end
 

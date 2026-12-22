@@ -16,14 +16,7 @@ permissions:
 
 jobs:
   formula:
-    name: Formula (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os:
-          - macos-latest
-          - ubuntu-latest
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-latest
     steps:
       - name: Set up Homebrew
         id: set-up-homebrew

@@ -41,8 +41,6 @@ jobs:
           assets=(
             "sizium-macos-arm64.zip"
             "sizium-macos-x64.zip"
-            "sizium-linux-arm64.zip"
-            "sizium-linux-x64.zip"
           )
 
           checksums_file="$(mktemp)"
@@ -66,14 +64,10 @@ jobs:
 
           macos_arm_sha="$(get_sha sizium-macos-arm64.zip)"
           macos_x64_sha="$(get_sha sizium-macos-x64.zip)"
-          linux_arm_sha="$(get_sha sizium-linux-arm64.zip)"
-          linux_x64_sha="$(get_sha sizium-linux-x64.zip)"
 
           for pair in \
             "macos-arm64:${macos_arm_sha}" \
-            "macos-x64:${macos_x64_sha}" \
-            "linux-arm64:${linux_arm_sha}" \
-            "linux-x64:${linux_x64_sha}"; do
+            "macos-x64:${macos_x64_sha}"; do
             name="${pair%%:*}"
             sha="${pair#*:}"
             if [[ ! "${sha}" =~ ^[0-9a-f]{64}$ ]]; then
@@ -87,6 +81,7 @@ jobs:
             desc "Get the actual size of any local or remote package"
             homepage "https://github.com/pigeonposse/sizium"
             license "MIT"
+            depends_on :macos
 
             on_macos do
               on_arm do
@@ -100,25 +95,8 @@ jobs:
               end
             end
 
-            on_linux do
-              on_arm do
-                url "https://github.com/pigeonposse/sizium/releases/download/${VERSION}/sizium-linux-arm64.zip"
-                sha256 "${linux_arm_sha}"
-              end
-
-              on_intel do
-                url "https://github.com/pigeonposse/sizium/releases/download/${VERSION}/sizium-linux-x64.zip"
-                sha256 "${linux_x64_sha}"
-              end
-            end
-
             def install
-              binary = if OS.mac?
-                Hardware::CPU.arm? ? "sizium-macos-arm64" : "sizium-macos-x64"
-              else
-                Hardware::CPU.arm? ? "sizium-linux-arm64" : "sizium-linux-x64"
-              end
-
+              binary = Hardware::CPU.arm? ? "sizium-macos-arm64" : "sizium-macos-x64"
               bin.install binary => "sizium"
             end
 
