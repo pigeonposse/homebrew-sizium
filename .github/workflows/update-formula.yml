@@ -1,0 +1,140 @@
+name: Update formula
+
+on:
+  repository_dispatch:
+    types:
+      - sizium-release
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Sizium version to publish (without leading v)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-formula
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tap
+        uses: actions/checkout@v7
+
+      - name: Update Formula/sizium.rb
+        env:
+          VERSION: ${{ github.event.client_payload.version || inputs.version }}
+          REPO: pigeonposse/sizium
+        run: |
+          set -euo pipefail
+
+          VERSION="${VERSION#v}"
+          if [[ -z "${VERSION}" ]]; then
+            echo "::error::No version provided."
+            exit 1
+          fi
+
+          base="https://github.com/${REPO}/releases/download/${VERSION}"
+          assets=(
+            "sizium-macos-arm64.zip"
+            "sizium-macos-x64.zip"
+            "sizium-linux-arm64.zip"
+            "sizium-linux-x64.zip"
+          )
+
+          checksums_file="$(mktemp)"
+          trap 'rm -f "${checksums_file}"' EXIT
+
+          if curl -fsSL "${base}/sizium-checksums.txt" -o "${checksums_file}"; then
+            echo "Using published sizium-checksums.txt"
+          else
+            echo "sizium-checksums.txt not found; computing checksums from release assets"
+            : > "${checksums_file}"
+            for asset in "${assets[@]}"; do
+              sha="$(curl -fsSL "${base}/${asset}" | sha256sum | cut -d' ' -f1)"
+              echo "${sha}  ${asset}" >> "${checksums_file}"
+            done
+          fi
+
+          get_sha() {
+            local asset="$1"
+            awk -v file="${asset}" '$2 == file || $2 == "*" file { print $1; exit }' "${checksums_file}"
+          }
+
+          macos_arm_sha="$(get_sha sizium-macos-arm64.zip)"
+          macos_x64_sha="$(get_sha sizium-macos-x64.zip)"
+          linux_arm_sha="$(get_sha sizium-linux-arm64.zip)"
+          linux_x64_sha="$(get_sha sizium-linux-x64.zip)"
+
+          for pair in \
+            "macos-arm64:${macos_arm_sha}" \
+            "macos-x64:${macos_x64_sha}" \
+            "linux-arm64:${linux_arm_sha}" \
+            "linux-x64:${linux_x64_sha}"; do
+            name="${pair%%:*}"
+            sha="${pair#*:}"
+            if [[ ! "${sha}" =~ ^[0-9a-f]{64}$ ]]; then
+              echo "::error::Invalid or missing sha256 for ${name}"
+              exit 1
+            fi
+          done
+
+          cat > Formula/sizium.rb <<EOF
+          class Sizium < Formula
+            desc "Get the actual size of any local or remote package"
+            homepage "https://github.com/pigeonposse/sizium"
+            license "MIT"
+
+            on_macos do
+              on_arm do
+                url "https://github.com/pigeonposse/sizium/releases/download/${VERSION}/sizium-macos-arm64.zip"
+                sha256 "${macos_arm_sha}"
+              end
+
+              on_intel do
+                url "https://github.com/pigeonposse/sizium/releases/download/${VERSION}/sizium-macos-x64.zip"
+                sha256 "${macos_x64_sha}"
+              end
+            end
+
+            on_linux do
+              on_arm do
+                url "https://github.com/pigeonposse/sizium/releases/download/${VERSION}/sizium-linux-arm64.zip"
+                sha256 "${linux_arm_sha}"
+              end
+
+              on_intel do
+                url "https://github.com/pigeonposse/sizium/releases/download/${VERSION}/sizium-linux-x64.zip"
+                sha256 "${linux_x64_sha}"
+              end
+            end
+
+            def install
+              binary = if OS.mac?
+                Hardware::CPU.arm? ? "sizium-macos-arm64" : "sizium-macos-x64"
+              else
+                Hardware::CPU.arm? ? "sizium-linux-arm64" : "sizium-linux-x64"
+              end
+
+              bin.install binary => "sizium"
+            end
+
+            test do
+              assert_match version.to_s, shell_output("#{bin}/sizium --version")
+            end
+          end
+          EOF
+
+          if git diff --quiet -- Formula/sizium.rb; then
+            echo "Formula already up to date for ${VERSION}"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/sizium.rb
+          git commit -m "chore: update sizium to ${VERSION}"
+          git push
