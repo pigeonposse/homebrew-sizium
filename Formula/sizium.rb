@@ -6,13 +6,13 @@ class Sizium < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/pigeonposse/sizium/releases/download/2.0.6/sizium-macos-arm64.zip"
-      sha256 "7c655d39f33b75efcc6fd4b79035232aeaf41f4af0572606767de14eb6de50b1"
+      url "https://github.com/pigeonposse/sizium/releases/download/2.1.0/sizium-macos-arm64.zip"
+      sha256 "44e91a03a98111bb97c82a747f1d5cceae89531e3b277cd333f18dd6fa37b3b0"
     end
 
     on_intel do
-      url "https://github.com/pigeonposse/sizium/releases/download/2.0.6/sizium-macos-x64.zip"
-      sha256 "25672943ce32f6cb07971556d0af7c922055b1c3e3c2954798aa147dcdc56dc6"
+      url "https://github.com/pigeonposse/sizium/releases/download/2.1.0/sizium-macos-x64.zip"
+      sha256 "8eb60a9b9d0e5a83db4a2630114848b22f1399ac8bb7a9730949a15a8385bede"
     end
   end
 
